@@ -1,0 +1,54 @@
+name: Test de la recherche de commerces
+
+on:
+  workflow_dispatch:
+    inputs:
+      categorie:
+        description: "restaurant | cafe | artisan | artisan-bouche | tout"
+        default: "cafe"
+      ville:
+        description: "Ville ou quartier"
+        default: "Nantes"
+  push:
+    paths:
+      - "skills/trouver-commerces/scripts/**"
+      - ".github/workflows/test-recherche.yml"
+
+jobs:
+  windows-powershell:
+    name: Windows (PowerShell 5.1, celui fourni avec Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recherche
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          & ./skills/trouver-commerces/scripts/trouver_commerces.ps1 -Categorie "${{ inputs.categorie || 'cafe' }}" -Ville "${{ inputs.ville || 'Nantes' }}" -Out resultat-ps51.csv
+          if (-not (Test-Path resultat-ps51.csv)) { throw "Aucun CSV produit" }
+          Get-Content resultat-ps51.csv -Encoding UTF8 -TotalCount 6
+      - uses: actions/upload-artifact@v4
+        with: { name: csv-windows-ps51, path: resultat-ps51.csv }
+
+  windows-pwsh7:
+    name: Windows (PowerShell 7)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recherche
+        shell: pwsh
+        run: |
+          & ./skills/trouver-commerces/scripts/trouver_commerces.ps1 -Categorie artisan -Ville "Annecy" -Out resultat-ps7.csv
+          if (-not (Test-Path resultat-ps7.csv)) { throw "Aucun CSV produit" }
+          Get-Content resultat-ps7.csv -TotalCount 6
+
+  linux-python:
+    name: Linux / Mac (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recherche
+        run: |
+          python3 skills/trouver-commerces/scripts/trouver_commerces.py --categorie restaurant --ville "Lyon 3e Arrondissement" --out resultat-py.csv
+          test -f resultat-py.csv
+          head -6 resultat-py.csv
