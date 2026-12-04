@@ -6,18 +6,24 @@ description: Trouve des commerces sans site internet (restaurants, cafés/matcha
 # Trouver des commerces sans site internet
 
 ## Outil
-Le script `scripts/trouver_commerces.py` (dans le dossier de ce skill) interroge
-OpenStreetMap (Nominatim + Overpass). Il n'utilise que la bibliothèque standard Python.
+Deux versions du même script, dans `scripts/` (dossier de ce skill). Elles produisent le même CSV :
+- **Windows** : `trouver_commerces.ps1` (PowerShell, déjà présent dans Windows, **rien à installer**) ;
+- **Mac / Linux** : `trouver_commerces.py` (Python 3, bibliothèque standard uniquement).
 
-Lancer depuis le dossier de travail de l'utilisateur (le CSV y sera créé) :
+Lancer depuis le dossier de travail de l'utilisateur (le CSV y sera créé).
 
+Windows (fonctionne aussi depuis Git Bash) :
 ```bash
-python "<dossier du skill>/scripts/trouver_commerces.py" --categorie <cat> --ville "<ville>" [--rayon 3000] [--out fichier.csv]
+powershell -NoProfile -ExecutionPolicy Bypass -File "<dossier du skill>/scripts/trouver_commerces.ps1" -Categorie <cat> -Ville "<ville>" [-Rayon 3000] [-Out fichier.csv]
 ```
 
-Sous Windows, si `python` n'existe pas, essayer `py`. Si aucun des deux n'est
-installé, dire à l'utilisateur d'installer Python depuis python.org (gratuit, cocher
-« Add Python to PATH »), ou à défaut d'utiliser `curl` sur l'API Overpass à la main.
+Mac / Linux :
+```bash
+python3 "<dossier du skill>/scripts/trouver_commerces.py" --categorie <cat> --ville "<ville>" [--rayon 3000] [--out fichier.csv]
+```
+
+Si le script PowerShell échoue sous Windows et que Python est installé (`python` ou `py`), essayer
+la version Python. Si une erreur persiste, montrer le message exact à l'utilisateur.
 
 ### Catégories
 | Catégorie | Contenu |
@@ -30,7 +36,7 @@ installé, dire à l'utilisateur d'installer Python depuis python.org (gratuit, 
 
 ### Conseils
 - Pour une grande ville, cibler un arrondissement ou un quartier (`"Lyon 3e Arrondissement"`)
-  ou utiliser `--rayon 1500` pour éviter des centaines de résultats.
+  ou utiliser un rayon (`-Rayon 1500` / `--rayon 1500`) pour éviter des centaines de résultats.
 - Si Overpass répond « timeout » ou « 429 », le script essaie d'autres serveurs ; sinon
   attendre une minute et relancer.
 - Le script exclut d'office : commerces sans nom, chaînes/franchises (`brand`),

@@ -5,18 +5,19 @@ génère une **maquette de site de 5 pages** prête à publier, puis une **trame
 100 % gratuit : OpenStreetMap, recherche web de Claude, HTML statique et hébergement Netlify gratuit.
 
 ## Installation (Windows, Claude Code dans l'application de bureau)
-1. **Python** (gratuit) : https://www.python.org/downloads/. Pendant l'installation, cocher
-   **« Add Python to PATH »**.
-2. Dans une session Claude Code, taper :
+Rien à installer : sous Windows, la recherche utilise PowerShell, déjà présent sur le système
+(sur Mac et Linux, c'est Python 3 qui est utilisé, généralement déjà présent).
+
+1. Dans une session Claude Code, taper :
    ```
    /plugin marketplace add guizmo347-bit/prospection-sites
    /plugin install prospection-sites@prospection-sites
    ```
    puis redémarrer la session. Pour récupérer une nouvelle version plus tard :
    `/plugin marketplace update prospection-sites`.
-3. (Sans GitHub) On peut aussi télécharger le zip du dépôt, le dézipper et remplacer
+2. (Sans GitHub) On peut aussi télécharger le zip du dépôt, le dézipper et remplacer
    `guizmo347-bit/prospection-sites` par le chemin du dossier, ex. `C:\Users\<vous>\plugins\prospection-sites`.
-4. Ouvrir la session sur un dossier de travail dédié, par exemple `Documents\Prospection` :
+3. Ouvrir la session sur un dossier de travail dédié, par exemple `Documents\Prospection` :
    les CSV et les maquettes y seront créés.
 
 ## Utilisation
