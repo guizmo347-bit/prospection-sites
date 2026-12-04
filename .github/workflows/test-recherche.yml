@@ -32,6 +32,8 @@ jobs:
 
   windows-pwsh7:
     name: Windows (PowerShell 7)
+    needs: windows-powershell
+    if: always()
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +46,8 @@ jobs:
 
   linux-python:
     name: Linux / Mac (Python)
+    needs: windows-pwsh7
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

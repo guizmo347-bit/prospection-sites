@@ -113,18 +113,23 @@ def construire_requete(selecteurs, zone, lat, lon, rayon):
 
 def interroger_overpass(requete):
     derniere_erreur = None
-    for serveur in OVERPASS_SERVEURS:
-        for tentative in range(2):
+    # 3 tours sur tous les serveurs, avec une attente croissante : les serveurs gratuits saturent parfois.
+    for tour in range(3):
+        if tour:
+            print(f"Serveurs OpenStreetMap saturés, nouvel essai dans {30 * tour} s…", file=sys.stderr)
+            time.sleep(30 * tour)
+        for serveur in OVERPASS_SERVEURS:
             try:
                 rep = http_get_json(serveur, data=requete, timeout=180)
                 # Overpass peut répondre "200 OK" avec une erreur dans "remark" (timeout, mémoire).
                 if "remark" in rep and not rep.get("elements"):
                     raise RuntimeError(rep["remark"])
                 return rep
-            except Exception as e:  # serveur saturé, timeout, etc.
+            except Exception as e:  # serveur saturé (page d'erreur au lieu du JSON), timeout, etc.
                 derniere_erreur = e
-                time.sleep(3 * (tentative + 1))
-    raise SystemExit(f"Overpass indisponible (tous les serveurs) : {derniere_erreur}")
+                time.sleep(3)
+    raise SystemExit("Les serveurs OpenStreetMap sont saturés pour le moment. Réessayez dans "
+                     f"quelques minutes, ou réduisez la zone (rayon). Détail : {derniere_erreur}")
 
 
 def type_commerce(tags):

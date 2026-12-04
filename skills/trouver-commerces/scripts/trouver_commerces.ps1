@@ -100,19 +100,26 @@ $blocs = $Categories[$Categorie] | ForEach-Object { "  nwr$_[`"name`"]$exclusion
 $requete = "[out:json][timeout:90];`n$entete(`n" + ($blocs -join "`n") + "`n);`nout center tags;"
 
 $donnees = $null; $erreur = $null
-foreach ($s in $Serveurs) {
-  foreach ($tentative in 1..2) {
+# 3 tours sur tous les serveurs, avec une attente croissante : les serveurs gratuits saturent parfois.
+foreach ($tour in 0..2) {
+  if ($tour -gt 0) {
+    [Console]::Error.WriteLine("Serveurs OpenStreetMap saturés, nouvel essai dans $(30 * $tour) s...")
+    Start-Sleep -Seconds (30 * $tour)
+  }
+  foreach ($s in $Serveurs) {
     try {
       $rep = Get-Json $s @{ data = $requete }
       # Overpass peut répondre "200 OK" avec une erreur dans "remark" (timeout, mémoire).
       if ($rep.PSObject.Properties['remark'] -and @($rep.elements).Count -eq 0) { throw $rep.remark }
       $donnees = $rep; break
     }
-    catch { $erreur = $_; Start-Sleep -Seconds (3 * $tentative) }
+    catch { $erreur = $_; Start-Sleep -Seconds 3 }  # serveur saturé (page d'erreur au lieu du JSON), timeout...
   }
   if ($donnees) { break }
 }
-if (-not $donnees) { throw "Overpass indisponible (tous les serveurs) : $erreur" }
+if (-not $donnees) {
+  throw "Les serveurs OpenStreetMap sont saturés pour le moment. Réessayez dans quelques minutes, ou réduisez la zone (-Rayon). Détail : $erreur"
+}
 
 # 3. Filtrage et mise en forme
 $vus = @{}
