@@ -1,0 +1,11 @@
+{
+  "name": "prospection-sites",
+  "owner": { "name": "guizmo347-bit" },
+  "plugins": [
+    {
+      "name": "prospection-sites",
+      "source": "./",
+      "description": "Prospection de commerces sans site + maquette 5 pages + trame d'appel."
+    }
+  ]
+}

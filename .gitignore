@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+prospects-*.csv
+maquettes/
+offre.md
+.DS_Store

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="cafe">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- MAQUETTE : retirer la ligne "robots" une fois le site vendu et validé par le client -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Contact et horaires · Maison Kōcha</title>
+  <meta name="description" content="Adresse, horaires et contact de Maison Kōcha à Nantes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍵</text></svg>">
+</head>
+<body>
+  <div class="demo-banner">Maquette de démonstration réalisée pour Maison Kōcha. Ce site n'est pas encore officiel.</div>
+  <header class="site-header">
+    <nav class="container nav" aria-label="Navigation principale">
+      <a class="logo" href="index.html">Maison Kōcha</a>
+      <button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+      <ul class="nav-links">
+        <li><a href="a-propos.html">À propos</a></li>
+        <li><a href="services.html">La carte</a></li>
+        <li><a href="galerie.html">Galerie</a></li>
+        <li><a href="contact.html" aria-current="page">Contact</a></li>
+        <li><a class="btn" href="tel:+33240000000">Appeler</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="eyebrow">Contact</p>
+        <h1>Venez nous voir.</h1>
+      </div>
+    </section>
+    <section style="padding-top:20px">
+      <div class="container grid-2" style="align-items:start">
+        <div class="reveal">
+          <div class="contact-line"><span>📍</span><span>12 rue de la Paix, 44000 Nantes<br><small>Tram 1 et 2, arrêt Commerce</small></span></div>
+          <div class="contact-line"><span>📞</span><a href="tel:+33240000000">02 40 00 00 00</a></div>
+          <div class="contact-line"><span>📸</span><a href="https://instagram.com/" rel="noopener">@maisonkocha</a></div>
+          <h2 style="margin-top:30px;font-size:1.6rem">Horaires</h2>
+          <table class="hours">
+            <tr data-day="1"><td>Lundi</td><td>9h – 19h</td></tr>
+            <tr data-day="2"><td>Mardi</td><td>9h – 19h</td></tr>
+            <tr data-day="3"><td>Mercredi</td><td>9h – 19h</td></tr>
+            <tr data-day="4"><td>Jeudi</td><td>9h – 19h</td></tr>
+            <tr data-day="5"><td>Vendredi</td><td>9h – 19h</td></tr>
+            <tr data-day="6"><td>Samedi</td><td>9h – 20h</td></tr>
+            <tr data-day="7"><td>Dimanche</td><td>10h – 18h</td></tr>
+          </table>
+        </div>
+        <div class="card reveal">
+          <h2 style="font-size:1.6rem">Écrivez-nous</h2>
+          <!-- Formulaire gratuit : fonctionne tel quel sur Netlify (Netlify Forms). Ailleurs, remplacer l'action par un service gratuit comme Formspree. -->
+          <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+            <input type="hidden" name="form-name" value="contact">
+            <p hidden><label>Ne pas remplir <input name="bot-field"></label></p>
+            <div><label for="nom">Nom</label><input id="nom" name="nom" required></div>
+            <div><label for="email">E-mail ou téléphone</label><input id="email" name="contact" required></div>
+            <div><label for="objet">Objet</label><select id="objet" name="objet"><option>Question</option><option>Privatisation</option><option>Atelier découverte</option></select></div>
+            <div><label for="msg">Message</label><textarea id="msg" name="message" required></textarea></div>
+            <button class="btn" type="submit">Envoyer</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <section style="padding-top:0">
+      <div class="container">
+        <iframe class="map" loading="lazy" title="Plan d'accès" src="https://www.openstreetmap.org/export/embed.html?bbox=-1.5640%2C47.2105%2C-1.5540%2C47.2165&amp;layer=mapnik&amp;marker=47.2135%2C-1.5590"></iframe>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3>Maison Kōcha</h3>
+          <p>Matcha bar &amp; salon de thé japonais au cœur de Nantes.<br>12 rue de la Paix, 44000 Nantes</p>
+        </div>
+        <div>
+          <h3>Pages</h3>
+          <ul>
+            <li><a href="a-propos.html">À propos</a></li>
+            <li><a href="services.html">La carte</a></li>
+            <li><a href="galerie.html">Galerie</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Nous suivre</h3>
+          <ul>
+            <li><a href="https://instagram.com/" rel="noopener">Instagram</a></li>
+            <li><a href="https://facebook.com/" rel="noopener">Facebook</a></li>
+            <li><a href="tel:+33240000000">02 40 00 00 00</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">© <span class="year"></span> Maison Kōcha · Mentions légales : SIRET à compléter · Site réalisé par [Votre nom]</div>
+    </div>
+  </footer>
+  <script src="assets/script.js"></script>
+</body>
+</html>
