@@ -52,3 +52,5 @@ jobs:
           python3 skills/trouver-commerces/scripts/trouver_commerces.py --categorie restaurant --ville "Lyon 3e Arrondissement" --out resultat-py.csv
           test -f resultat-py.csv
           head -6 resultat-py.csv
+      - name: Recherche artisans (comparaison avec PowerShell 7)
+        run: python3 skills/trouver-commerces/scripts/trouver_commerces.py --categorie artisan --ville "Annecy" --out artisans-py.csv

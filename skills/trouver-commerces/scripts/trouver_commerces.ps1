@@ -102,7 +102,12 @@ $requete = "[out:json][timeout:90];`n$entete(`n" + ($blocs -join "`n") + "`n);`n
 $donnees = $null; $erreur = $null
 foreach ($s in $Serveurs) {
   foreach ($tentative in 1..2) {
-    try { $donnees = Get-Json $s @{ data = $requete }; break }
+    try {
+      $rep = Get-Json $s @{ data = $requete }
+      # Overpass peut répondre "200 OK" avec une erreur dans "remark" (timeout, mémoire).
+      if ($rep.PSObject.Properties['remark'] -and @($rep.elements).Count -eq 0) { throw $rep.remark }
+      $donnees = $rep; break
+    }
     catch { $erreur = $_; Start-Sleep -Seconds (3 * $tentative) }
   }
   if ($donnees) { break }

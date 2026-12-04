@@ -116,7 +116,11 @@ def interroger_overpass(requete):
     for serveur in OVERPASS_SERVEURS:
         for tentative in range(2):
             try:
-                return http_get_json(serveur, data=requete, timeout=180)
+                rep = http_get_json(serveur, data=requete, timeout=180)
+                # Overpass peut répondre "200 OK" avec une erreur dans "remark" (timeout, mémoire).
+                if "remark" in rep and not rep.get("elements"):
+                    raise RuntimeError(rep["remark"])
+                return rep
             except Exception as e:  # serveur saturé, timeout, etc.
                 derniere_erreur = e
                 time.sleep(3 * (tentative + 1))
