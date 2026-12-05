@@ -39,6 +39,17 @@ Catégories : `restaurant`, `cafe` (cafés, salons de thé, matcha, bubble tea),
 
 On peut aussi parler normalement : « trouve-moi des matcha bars sans site à Bordeaux ».
 
+## Trois familles de maquettes
+Chaque maquette suit le plan de pages de sa famille (`skills/maquette-site/familles/`), avec des
+thèmes Hallmark adaptés :
+| Famille | Commerces | Bouton principal | Formulaire |
+|---|---|---|---|
+| Restauration | restaurant, café, matcha bar, bar | Réserver (restaurant) ou Venir (café, bar) | réservation (date, heure, personnes) ou question |
+| Épicerie fine | fromagerie, épicerie fine, caviste, boucherie, boulangerie | Venir | commande (téléphone obligatoire, date de retrait) |
+| Artisans | bâtiment, dépannage, métiers d'art | Devis gratuit | devis (téléphone obligatoire, photos) |
+
+L'accueil est conçu par Hallmark, puis le style est verrouillé (`design.md`) et appliqué aux 4 autres pages.
+
 ## Ce qui est produit
 ```
 Prospection/
