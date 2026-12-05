@@ -1,11 +1,16 @@
 ﻿<#
   Trouve des commerces SANS site internet dans OpenStreetMap (gratuit, sans clé API).
+  Avec -Refonte : trouve au contraire les commerces QUI ONT un site, pour proposer une refonte.
   Version PowerShell : fonctionne sur tout Windows 10/11 sans rien installer.
   Même logique et même CSV que trouver_commerces.py.
+
+  Si le CSV existe déjà, les nouveaux commerces y sont AJOUTÉS : les lignes existantes (statut,
+  notes, ajouts manuels) sont conservées telles quelles.
 
   Exemples :
     powershell -NoProfile -ExecutionPolicy Bypass -File trouver_commerces.ps1 -Categorie cafe -Ville "Nantes"
     powershell -NoProfile -ExecutionPolicy Bypass -File trouver_commerces.ps1 -Categorie artisan -Ville "Annecy" -Rayon 5000
+    powershell -NoProfile -ExecutionPolicy Bypass -File trouver_commerces.ps1 -Categorie restaurant -Ville "Nantes" -Refonte
 #>
 param(
   [Parameter(Mandatory = $true)]
@@ -13,7 +18,8 @@ param(
   [string]$Categorie,
   [Parameter(Mandatory = $true)][string]$Ville,
   [int]$Rayon = 0,
-  [string]$Out = ''
+  [string]$Out = '',
+  [switch]$Refonte
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,7 +41,16 @@ $Categories = @{
 }
 $Categories['tout'] = $Categories['restaurant'] + $Categories['cafe'] + $Categories['artisan'] + $Categories['artisan-bouche']
 
-$ClesExclues = @('website', 'contact:website', 'url', 'brand:website', 'website:menu', 'brand', 'brand:wikidata', 'operator:wikidata')
+$ClesSite = @('website', 'contact:website', 'url', 'brand:website', 'website:menu')
+$ClesChaine = @('brand', 'brand:wikidata', 'operator:wikidata')
+# Une chaîne ou une franchise a toujours un site central : écartée dans les deux modes.
+# Sans -Refonte, on écarte aussi tout commerce qui a déjà un site.
+$ClesExclues = if ($Refonte) { $ClesChaine } else { $ClesSite + $ClesChaine }
+
+# Colonnes du CSV, dans l'ordre. Les dernières servent au suivi (ajouts manuels, refontes).
+$Colonnes = @('nom', 'categorie', 'type', 'cuisine', 'adresse', 'code_postal', 'ville', 'telephone', 'email',
+  'horaires', 'facebook', 'instagram', 'terrasse', 'vegetarien', 'lat', 'lon', 'osm', 'score',
+  'verification_web', 'statut', 'notes', 'source', 'offre', 'site_actuel', 'audit')
 
 $Libelles = @{
   'restaurant' = 'Restaurant'; 'fast_food' = 'Restauration rapide'; 'ice_cream' = 'Glacier'
@@ -86,7 +101,6 @@ $ref = if ($rel) { $rel } else { $res[0] }
 Start-Sleep -Seconds 1  # politesse envers Nominatim
 
 # 2. Requête Overpass
-$exclusions = '[!"website"][!"contact:website"][!"url"][!"brand"]'
 if ($rel -and $Rayon -eq 0) {
   $areaId = 3600000000 + [int64]$rel.osm_id
   $entete = "area($areaId)->.zone;`n"
@@ -96,7 +110,16 @@ if ($rel -and $Rayon -eq 0) {
   $entete = ''
   $portee = "(around:$r,$($ref.lat),$($ref.lon))"
 }
-$blocs = $Categories[$Categorie] | ForEach-Object { "  nwr$_[`"name`"]$exclusions$portee;" }
+if ($Refonte) {
+  # Seulement les commerces qui ont un site (clé website ou contact:website), hors chaînes.
+  $blocs = foreach ($s in $Categories[$Categorie]) {
+    "  nwr$s[`"name`"][`"website`"][!`"brand`"]$portee;"
+    "  nwr$s[`"name`"][`"contact:website`"][!`"brand`"]$portee;"
+  }
+} else {
+  $exclusions = '[!"website"][!"contact:website"][!"url"][!"brand"]'
+  $blocs = $Categories[$Categorie] | ForEach-Object { "  nwr$_[`"name`"]$exclusions$portee;" }
+}
 $requete = "[out:json][timeout:90];`n$entete(`n" + ($blocs -join "`n") + "`n);`nout center tags;"
 
 $donnees = $null; $erreur = $null
@@ -172,17 +195,48 @@ foreach ($el in $donnees.elements) {
     terrasse = Tag $t 'outdoor_seating'; vegetarien = Tag $t 'diet:vegetarian'
     lat = $lat; lon = $lon
     osm = "https://www.openstreetmap.org/$($el.type)/$($el.id)"
-    score = $score; verification_web = ''; statut = 'a_verifier'
+    score = $score; verification_web = ''; statut = 'a_verifier'; notes = ''
+    source = 'osm'
+    offre = if ($Refonte) { 'refonte' } else { 'creation' }
+    site_actuel = Premier $t @('website', 'contact:website', 'url')
+    audit = ''
   })
 }
 
-$tries = @($lignes | Sort-Object @{ Expression = 'score'; Descending = $true }, @{ Expression = 'nom'; Descending = $false })
-
-# 4. Export CSV (séparateur ; et UTF-8 avec BOM pour Excel)
+# 4. Fusion avec le CSV existant : on garde les lignes déjà présentes (statut, notes, ajouts manuels)
+#    et on n'ajoute que les nouveaux commerces (même nom + même adresse = même commerce).
 if (-not $Out) {
   $slug = ($Ville.Split(',')[0].Trim().ToLower() -replace '\s+', '-')
   $Out = "prospects-$Categorie-$slug.csv"
 }
+$existantes = @()
+if (Test-Path $Out) {
+  $existantes = @(Get-Content -Path $Out -Encoding UTF8 -Raw | ConvertFrom-Csv -Delimiter ';')
+}
+$connus = @{}
+$osmConnus = @{}
+foreach ($e in $existantes) {
+  $connus[(($e.nom + '|' + $e.adresse).ToLower())] = $true
+  if ($e.osm) { $osmConnus[$e.osm] = $true }
+}
+# Déjà présent = même fiche OSM (même si l'adresse a été corrigée à la main) ou même nom + adresse
+$nouvelles = @($lignes | Where-Object {
+  -not ($_.osm -and $osmConnus.ContainsKey($_.osm)) -and -not $connus.ContainsKey((($_.nom + '|' + $_.adresse).ToLower()))
+})
+
+$toutes = New-Object System.Collections.Generic.List[object]
+foreach ($l in @($existantes) + $nouvelles) {
+  $o = [ordered]@{}
+  foreach ($c in $Colonnes) { $p = $l.PSObject.Properties[$c]; $o[$c] = if ($p -and $null -ne $p.Value) { [string]$p.Value } else { '' } }
+  # Colonnes ajoutées après coup (autres que les nôtres) : conservées en fin de ligne.
+  foreach ($p in $l.PSObject.Properties) { if (-not $o.Contains($p.Name)) { $o[$p.Name] = [string]$p.Value } }
+  if (-not $o['source']) { $o['source'] = 'osm' }
+  if (-not $o['offre']) { $o['offre'] = 'creation' }
+  $toutes.Add([pscustomobject]$o)
+}
+$tries = @($toutes | Sort-Object @{ Expression = { [int]('0' + ($_.score -replace '\D', '')) }; Descending = $true }, @{ Expression = 'nom'; Descending = $false })
+
+# 5. Export CSV (séparateur ; et UTF-8 avec BOM pour Excel)
 $chemin = $null
 if ($tries.Count -gt 0) {
   $enc = if ($PSVersionTable.PSVersion.Major -ge 6) { 'utf8BOM' } else { 'UTF8' }
@@ -193,9 +247,13 @@ if ($tries.Count -gt 0) {
 [pscustomobject][ordered]@{
   zone = $ref.display_name
   categorie = $Categorie
-  trouves = $tries.Count
-  avec_telephone = @($tries | Where-Object { $_.telephone }).Count
+  mode = if ($Refonte) { 'refonte' } else { 'creation' }
+  trouves = $lignes.Count
+  ajoutes = $nouvelles.Count
+  deja_presents = $lignes.Count - $nouvelles.Count
+  total_fichier = $tries.Count
+  avec_telephone = @($nouvelles | Where-Object { $_.telephone }).Count
   fichier = $chemin
-  top10 = @($tries | Select-Object -First 10 | ForEach-Object {
-      [pscustomobject][ordered]@{ nom = $_.nom; type = $_.type; adresse = $_.adresse; telephone = $_.telephone; score = $_.score } })
+  top10_ajoutes = @($nouvelles | Sort-Object @{ Expression = 'score'; Descending = $true } | Select-Object -First 10 | ForEach-Object {
+      [pscustomobject][ordered]@{ nom = $_.nom; type = $_.type; adresse = $_.adresse; telephone = $_.telephone; site_actuel = $_.site_actuel; score = $_.score } })
 } | ConvertTo-Json -Depth 4
