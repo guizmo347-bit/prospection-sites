@@ -47,6 +47,13 @@ deux recherches web ciblées (carte, produits, prestations, devanture).
 Aucun chiffre, avis, nom, date ou certification inventé : ce qui n'est pas trouvé reste absent,
 ou figure dans un commentaire HTML `[à confirmer]`.
 
+**Refonte** (`offre` = `refonte` dans le CSV) : le site actuel (`site_actuel`) est la meilleure
+source. Y reprendre la carte, les prix, les horaires, les prestations et les textes de présentation :
+ce sont des faits donnés par le commerce, ils remplacent les « prix indicatifs ». Le plan des pages
+reste celui de la famille. La maquette doit corriger les défauts relevés dans `audit` (lisible sur
+mobile, infos à jour, bouton d'appel...) : ce sont eux que la trame d'appel mettra en avant. Les
+photos du site actuel appartiennent au commerce : règle de la version privée (section 7).
+
 ## 2. Famille et sous-type
 
 | Commerce | Fiche | Catégorie de recherche |
