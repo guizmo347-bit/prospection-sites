@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """
 Trouve des commerces SANS site internet dans OpenStreetMap (gratuit, sans clé API).
+Avec --refonte : trouve au contraire les commerces QUI ONT un site, pour proposer une refonte.
 
 Sources : Nominatim (géocodage) + Overpass API (requête des commerces).
 Uniquement la bibliothèque standard Python : aucun `pip install` nécessaire.
+
+Si le CSV existe déjà, les nouveaux commerces y sont AJOUTÉS : les lignes existantes (statut,
+notes, ajouts manuels) sont conservées telles quelles.
 
 Exemples :
   python trouver_commerces.py --categorie restaurant --ville "Nantes"
   python trouver_commerces.py --categorie cafe --ville "Lyon 3e Arrondissement" --out cafes.csv
   python trouver_commerces.py --categorie artisan --ville "Annecy" --rayon 5000
-  python trouver_commerces.py --categorie tout --ville "Bordeaux"
+  python trouver_commerces.py --categorie restaurant --ville "Nantes" --refonte
 """
 import argparse
 import csv
@@ -53,6 +57,11 @@ CATEGORIES["tout"] = sum(CATEGORIES.values(), [])
 CLES_SITE = ["website", "contact:website", "url", "brand:website", "website:menu"]
 # Clés indiquant une chaîne / franchise (qui a forcément un site central).
 CLES_CHAINE = ["brand", "brand:wikidata", "operator:wikidata"]
+
+# Colonnes du CSV, dans l'ordre. Les dernières servent au suivi (ajouts manuels, refontes).
+COLONNES = ["nom", "categorie", "type", "cuisine", "adresse", "code_postal", "ville", "telephone",
+            "email", "horaires", "facebook", "instagram", "terrasse", "vegetarien", "lat", "lon", "osm",
+            "score", "verification_web", "statut", "notes", "source", "offre", "site_actuel", "audit"]
 
 # Libellés FR pour les types les plus courants.
 LIBELLES = {
@@ -100,14 +109,19 @@ def geocoder(ville):
     return None, r["display_name"], r["lat"], r["lon"]
 
 
-def construire_requete(selecteurs, zone, lat, lon, rayon):
+def construire_requete(selecteurs, zone, lat, lon, rayon, refonte=False):
     portee = f"(area.zone)" if zone and not rayon else f"(around:{rayon or 2000},{lat},{lon})"
     entete = f"{zone}->.zone;\n" if zone and not rayon else ""
     blocs = []
     for s in selecteurs:
-        # Exclut d'emblée les objets ayant un site ou une marque.
-        exclusions = "".join(f'[!"{k}"]' for k in ["website", "contact:website", "url", "brand"])
-        blocs.append(f'  nwr{s}["name"]{exclusions}{portee};')
+        if refonte:
+            # Seulement les commerces qui ont un site, hors chaînes.
+            blocs.append(f'  nwr{s}["name"]["website"][!"brand"]{portee};')
+            blocs.append(f'  nwr{s}["name"]["contact:website"][!"brand"]{portee};')
+        else:
+            # Exclut d'emblée les objets ayant un site ou une marque.
+            exclusions = "".join(f'[!"{k}"]' for k in ["website", "contact:website", "url", "brand"])
+            blocs.append(f'  nwr{s}["name"]{exclusions}{portee};')
     return f"[out:json][timeout:90];\n{entete}(\n" + "\n".join(blocs) + "\n);\nout center tags;"
 
 
@@ -180,6 +194,8 @@ def main():
     p.add_argument("--rayon", type=int, default=0,
                    help="Rayon en mètres autour du centre (sinon : toute la commune)")
     p.add_argument("--out", default="", help="Fichier CSV de sortie")
+    p.add_argument("--refonte", action="store_true",
+                   help="Commerces qui ont déjà un site, pour proposer une refonte")
     p.add_argument("--json-entree", default="", help=argparse.SUPPRESS)  # tests hors-ligne
     a = p.parse_args()
 
@@ -190,13 +206,16 @@ def main():
         zone, lieu, lat, lon = geocoder(a.ville)
         print(f"Zone : {lieu}", file=sys.stderr)
         time.sleep(1)  # politesse envers Nominatim (1 requête/seconde max)
-        requete = construire_requete(CATEGORIES[a.categorie], zone, lat, lon, a.rayon)
+        requete = construire_requete(CATEGORIES[a.categorie], zone, lat, lon, a.rayon, a.refonte)
         donnees = interroger_overpass(requete)
 
+    # Une chaîne a toujours un site central : écartée dans les deux modes.
+    # Sans --refonte, on écarte aussi tout commerce qui a déjà un site.
+    exclues = CLES_CHAINE if a.refonte else CLES_SITE + CLES_CHAINE
     vus, lignes = set(), []
     for el in donnees.get("elements", []):
         t = el.get("tags", {})
-        if not t.get("name") or any(t.get(k) for k in CLES_SITE + CLES_CHAINE):
+        if not t.get("name") or any(t.get(k) for k in exclues):
             continue
         if t.get("disused") or t.get("abandoned") or "disused:shop" in t or "was:amenity" in t:
             continue
@@ -226,21 +245,67 @@ def main():
             "score": score(t),
             "verification_web": "",   # rempli par le skill verifier-presence-web
             "statut": "a_verifier",
+            "notes": "",
+            "source": "osm",
+            "offre": "refonte" if a.refonte else "creation",
+            "site_actuel": t.get("website") or t.get("contact:website") or t.get("url", ""),
+            "audit": "",
         })
 
-    lignes.sort(key=lambda l: (-l["score"], l["nom"]))
     out = a.out or f"prospects-{a.categorie}-{a.ville.split(',')[0].strip().lower().replace(' ', '-')}.csv"
-    if lignes:
-        with open(out, "w", newline="", encoding="utf-8-sig") as f:  # utf-8-sig : lisible dans Excel
-            w = csv.DictWriter(f, fieldnames=list(lignes[0].keys()), delimiter=";")
-            w.writeheader()
-            w.writerows(lignes)
+    toutes, nouvelles = fusionner(out, lignes)
+    if toutes:
+        ecrire_csv(out, toutes)
+    nouvelles.sort(key=lambda l: (-int(l["score"]), l["nom"]))
     print(json.dumps({
-        "zone": lieu, "categorie": a.categorie, "trouves": len(lignes),
-        "avec_telephone": sum(1 for l in lignes if l["telephone"]),
-        "fichier": os.path.abspath(out) if lignes else None,
-        "top10": [{k: l[k] for k in ("nom", "type", "adresse", "telephone", "score")} for l in lignes[:10]],
+        "zone": lieu, "categorie": a.categorie, "mode": "refonte" if a.refonte else "creation",
+        "trouves": len(lignes), "ajoutes": len(nouvelles),
+        "deja_presents": len(lignes) - len(nouvelles), "total_fichier": len(toutes),
+        "avec_telephone": sum(1 for l in nouvelles if l["telephone"]),
+        "fichier": os.path.abspath(out) if toutes else None,
+        "top10_ajoutes": [{k: l[k] for k in ("nom", "type", "adresse", "telephone", "site_actuel", "score")}
+                          for l in nouvelles[:10]],
     }, ensure_ascii=False, indent=2))
+
+
+def cle_commerce(ligne):
+    return (ligne.get("nom", "").strip().lower(), ligne.get("adresse", "").strip().lower())
+
+
+def fusionner(chemin, lignes):
+    """Garde les lignes déjà dans le CSV (statut, notes, ajouts manuels) et n'ajoute que les
+    nouveaux commerces (même nom + même adresse = même commerce). Retourne (toutes, nouvelles)."""
+    existantes = []
+    if os.path.exists(chemin):
+        with open(chemin, newline="", encoding="utf-8-sig") as f:
+            existantes = list(csv.DictReader(f, delimiter=";"))
+    connus = {cle_commerce(e) for e in existantes}
+    # Déjà présent = même fiche OSM (même si l'adresse a été corrigée à la main) ou même nom + adresse
+    osm_connus = {e.get("osm") for e in existantes if e.get("osm")}
+    nouvelles = [l for l in lignes
+                 if cle_commerce(l) not in connus and not (l.get("osm") and l["osm"] in osm_connus)]
+    toutes = []
+    for l in existantes + nouvelles:
+        l = {k: ("" if v is None else str(v)) for k, v in l.items()}
+        l["source"] = l.get("source") or "osm"
+        l["offre"] = l.get("offre") or "creation"
+        toutes.append(l)
+
+    def note(l):
+        chiffres = "".join(c for c in l.get("score", "") if c.isdigit())
+        return int(chiffres or 0)
+    toutes.sort(key=lambda l: (-note(l), l.get("nom", "")))
+    return toutes, nouvelles
+
+
+def ecrire_csv(chemin, lignes):
+    # Nos colonnes d'abord, puis celles ajoutées à la main dans Excel, conservées en fin de ligne.
+    autres = [k for l in lignes for k in l if k not in COLONNES]
+    colonnes = COLONNES + list(dict.fromkeys(autres))
+    with open(chemin, "w", newline="", encoding="utf-8-sig") as f:  # utf-8-sig : lisible dans Excel
+        w = csv.DictWriter(f, fieldnames=colonnes, delimiter=";", restval="")
+        w.writeheader()
+        w.writerows(lignes)
 
 
 if __name__ == "__main__":
