@@ -17,7 +17,11 @@ Rien à installer : sous Windows, la recherche utilise PowerShell, déjà prése
    `/plugin marketplace update prospection-sites`.
 2. (Sans GitHub) On peut aussi télécharger le zip du dépôt, le dézipper et remplacer
    `guizmo347-bit/prospection-sites` par le chemin du dossier, ex. `C:\Users\<vous>\plugins\prospection-sites`.
-3. Ouvrir la session sur un dossier de travail dédié, par exemple `Documents\Prospection` :
+3. **Design avec Hallmark** (recommandé) : installer le skill `hallmark` dans vos skills
+   (`~/.claude/skills/hallmark`) et Node.js (https://nodejs.org). Chaque maquette reçoit alors
+   sa propre identité visuelle et passe le contrôle qualité de Hallmark. Pour son contrôle
+   visuel, ajouter `npm i -g puppeteer-core`. Sans Hallmark, le plugin utilise son modèle intégré.
+4. Ouvrir la session sur un dossier de travail dédié, par exemple `Documents\Prospection` :
    les CSV et les maquettes y seront créés.
 
 ## Utilisation
