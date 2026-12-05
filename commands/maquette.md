@@ -7,4 +7,5 @@ Commerce : **$ARGUMENTS**
 
 Si c'est un nom, cherche-le d'abord dans les CSV `prospects-*.csv` du dossier courant ; sinon
 fais une vérification web rapide (skill `verifier-presence-web`) pour récupérer ses infos.
-Puis utilise le skill `maquette-site`, enfin le skill `trame-appel`.
+Puis utilise le skill `maquette-site` : il confie le design au skill `hallmark` (une identité
+propre à ce commerce) et garde les garde-fous de la maquette. Enfin, utilise le skill `trame-appel`.
