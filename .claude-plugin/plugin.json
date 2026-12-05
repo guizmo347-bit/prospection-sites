@@ -1,6 +1,6 @@
 {
   "name": "prospection-sites",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Trouve des commerces sans site internet (OpenStreetMap, gratuit), génère une maquette de site 5 pages prête à publier et une trame d'appel pour la vendre.",
   "author": { "name": "guizmo347-bit" },
   "keywords": ["prospection", "site vitrine", "commerces", "restaurants", "artisans", "cafés"]
